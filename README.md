@@ -1,32 +1,31 @@
 
 # LotusAI
 
-A repository for LotusXRP
+A responsive XRP Ledger intelligence workspace.
 
 ## Features
 
-- Feature 1
-- Feature 2
-- Feature 3
+- Ledger metrics overview
+- Interactive AI-style analyst chat
+- XRP and RLUSD watchlist
+- Responsive navigation and dark/light themes
 
 ## Installation
 
+The app has no third-party dependencies.
+
 ```bash
 npm install
-# or
-pip install -e .
+npm run dev
 ```
 
-## Usage
-
-[Usage examples]
+Open `http://127.0.0.1:3000`.
 
 ## Development
 
 ```bash
+npm test
 npm run dev
-npm run test
-npm run lint
 ```
 
 ## Contributing
