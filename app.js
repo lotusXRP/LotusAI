@@ -2,12 +2,12 @@ const replies = [
   {
     test: /ledger|activity|transaction/,
     response:
-      "The ledger is processing normally. Recent activity shows steady transaction volume, with payment and DEX flows remaining the dominant movement types.",
+      "This demo does not query live ledger activity. Connect a trusted ledger data provider before using activity summaries for research or trading decisions.",
   },
   {
     test: /market|price|signal|xrp/,
     response:
-      "The current signal is bullish: XRP is up 2.8% today and the seven-day trend is 8.4% positive. It remains prudent to monitor resistance and liquidity.",
+      "The prices and chart in this workspace are illustrative, not live market signals. Use the paper scenario review to test sizing and risk rules with values you provide.",
   },
   {
     test: /account|balance|wallet/,
@@ -24,6 +24,53 @@ export function createResponse(message) {
   );
 }
 
+export function evaluatePaperScenario({
+  asset,
+  entry,
+  stop,
+  target,
+  capital,
+  riskPercent,
+}) {
+  const values = [entry, stop, target, capital, riskPercent];
+  if (!values.every(Number.isFinite) || values.some((value) => value <= 0)) {
+    throw new Error("Enter positive numbers for every scenario value.");
+  }
+  if (!(stop < entry && entry < target)) {
+    throw new Error("For this long-only demo, prices must satisfy stop < entry < target.");
+  }
+  if (riskPercent > 2) {
+    throw new Error("Risk per trade cannot exceed the 2% demo limit.");
+  }
+
+  const riskBudget = capital * (riskPercent / 100);
+  const quantity = riskBudget / (entry - stop);
+  const exposure = quantity * entry;
+  const rewardRisk = (target - entry) / (entry - stop);
+  if (![riskBudget, quantity, exposure, rewardRisk].every(Number.isFinite)) {
+    throw new Error("Scenario values are outside the supported numeric range.");
+  }
+  const checks = {
+    rewardRisk: rewardRisk >= 1.5,
+    exposure: exposure <= capital * 0.25,
+  };
+
+  return {
+    asset,
+    entry,
+    stop,
+    target,
+    capital,
+    riskPercent,
+    riskBudget,
+    quantity,
+    exposure,
+    rewardRisk,
+    checks,
+    approved: Object.values(checks).every(Boolean),
+  };
+}
+
 if (typeof document !== "undefined") {
 const chatForm = document.querySelector("#chat-form");
 const chatInput = document.querySelector("#chat-input");
@@ -32,6 +79,129 @@ const clearChat = document.querySelector("#clear-chat");
 const themeToggle = document.querySelector("#theme-toggle");
 const mobileMenu = document.querySelector(".mobile-menu");
 const sidebar = document.querySelector(".sidebar");
+const scenarioForm = document.querySelector("#scenario-form");
+const scenarioError = document.querySelector("#scenario-error");
+const agentResults = document.querySelector("#agent-results");
+const reviewResult = document.querySelector("#review-result");
+const paperOrderButton = document.querySelector("#paper-order");
+const paperOrders = document.querySelector("#paper-orders");
+const paperOrderCount = document.querySelector("#paper-order-count");
+const emptyLog = document.querySelector("#empty-log");
+let currentReview = null;
+let paperOrderTotal = 0;
+
+const money = (value) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
+
+function renderAgent(name, description, state) {
+  const card = document.createElement("article");
+  card.className = "agent-card";
+  const indicator = document.createElement("span");
+  indicator.className = `agent-indicator ${state.toLowerCase()}`;
+  const details = document.createElement("div");
+  const title = document.createElement("strong");
+  title.textContent = name;
+  const summary = document.createElement("small");
+  summary.textContent = description;
+  details.append(title, summary);
+  const stateLabel = document.createElement("span");
+  stateLabel.className = "agent-state";
+  stateLabel.textContent = state;
+  card.append(indicator, details, stateLabel);
+  return card;
+}
+
+function resetReview() {
+  currentReview = null;
+  reviewResult.hidden = true;
+  paperOrderButton.disabled = true;
+  scenarioError.hidden = true;
+  agentResults.replaceChildren(
+    renderAgent("Scenario analyst", "Waiting for review", "IDLE"),
+    renderAgent("Strategy planner", "Waiting for review", "IDLE"),
+    renderAgent("Risk officer", "Waiting for review", "IDLE"),
+    renderAgent("Execution simulator", "Paper orders only", "IDLE"),
+  );
+}
+
+scenarioForm.addEventListener("input", resetReview);
+scenarioForm.addEventListener("change", resetReview);
+scenarioForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  scenarioError.hidden = true;
+  try {
+    const form = new FormData(scenarioForm);
+    currentReview = evaluatePaperScenario({
+      asset: form.get("asset"),
+      entry: Number(form.get("entry")),
+      stop: Number(form.get("stop")),
+      target: Number(form.get("target")),
+      capital: Number(form.get("capital")),
+      riskPercent: Number(form.get("riskPercent")),
+    });
+
+    const result = currentReview;
+    const riskNotes = [
+      result.checks.rewardRisk ? null : "Reward/risk is below the 1.5 minimum.",
+      result.checks.exposure ? null : "Position exposure exceeds 25% of paper balance.",
+    ].filter(Boolean);
+    const decision = result.approved ? "PASS" : "BLOCKED";
+    agentResults.replaceChildren(
+      renderAgent("Scenario analyst", `${result.asset} long scenario inputs validated`, "DONE"),
+      renderAgent("Strategy planner", `${result.rewardRisk.toFixed(2)}R potential reward/risk`, "DONE"),
+      renderAgent(
+        "Risk officer",
+        riskNotes.length ? riskNotes.join(" ") : "Risk and exposure limits passed",
+        result.approved ? "PASS" : "BLOCKED",
+      ),
+      renderAgent(
+        "Execution simulator",
+        result.approved ? "Awaiting your paper-order approval" : "Blocked by the risk gate",
+        result.approved ? "READY" : "BLOCKED",
+      ),
+    );
+    document.querySelector("#review-status").textContent = decision;
+    document.querySelector("#review-status").className = result.approved ? "gate-pass" : "gate-blocked";
+    document.querySelector("#review-details").textContent = result.approved
+      ? "Scenario passes demo limits. Recording it creates a local paper order only."
+      : riskNotes.join(" ");
+    document.querySelector("#review-quantity").textContent = `${result.quantity.toFixed(6)} ${result.asset}`;
+    document.querySelector("#review-exposure").textContent = money(result.exposure);
+    document.querySelector("#review-risk").textContent = money(result.riskBudget);
+    document.querySelector("#review-ratio").textContent = `${result.rewardRisk.toFixed(2)} : 1`;
+    reviewResult.hidden = false;
+    paperOrderButton.disabled = !result.approved;
+  } catch (error) {
+    currentReview = null;
+    scenarioError.textContent = error.message;
+    scenarioError.hidden = false;
+    resetReview();
+    scenarioError.textContent = error.message;
+    scenarioError.hidden = false;
+  }
+});
+
+paperOrderButton.addEventListener("click", () => {
+  if (!currentReview?.approved) return;
+  const order = document.createElement("li");
+  order.className = "paper-order";
+  const headline = document.createElement("strong");
+  headline.textContent = `${currentReview.asset} · BUY · ${currentReview.quantity.toFixed(6)}`;
+  const details = document.createElement("span");
+  details.textContent = `Limit ${money(currentReview.entry)} · stop ${money(currentReview.stop)} · target ${money(currentReview.target)} · simulated`;
+  order.append(headline, details);
+  paperOrders.prepend(order);
+  paperOrderTotal += 1;
+  paperOrderCount.textContent = `${paperOrderTotal} ${paperOrderTotal === 1 ? "order" : "orders"}`;
+  emptyLog.hidden = true;
+  paperOrderButton.disabled = true;
+  agentResults.replaceChildren(
+    renderAgent("Scenario analyst", "Scenario inputs validated", "DONE"),
+    renderAgent("Strategy planner", `${currentReview.rewardRisk.toFixed(2)}R potential reward/risk`, "DONE"),
+    renderAgent("Risk officer", "Risk and exposure limits passed", "PASS"),
+    renderAgent("Execution simulator", "Paper order recorded in this session", "RECORDED"),
+  );
+});
 
 function appendMessage(text, role) {
   const message = document.createElement("div");

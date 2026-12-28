@@ -38,6 +38,10 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z" /></svg>
             <span>Watchlist</span>
           </a>
+          <a class="nav-item" href="#agent-swarm">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2" /><circle cx="5" cy="18" r="2" /><circle cx="19" cy="18" r="2" /><path d="m11 7-5 9m7-9 5 9M7 18h10" /></svg>
+            <span>Agent swarm</span>
+          </a>
         </nav>
 
         <div class="sidebar-footer">
@@ -64,27 +68,110 @@
             <p class="eyebrow">XRP LEDGER</p>
             <h1>Intelligence workspace</h1>
           </div>
-          <div class="ledger-status"><span></span> Ledger live</div>
+          <div class="ledger-status"><span></span> Demo snapshot</div>
         </header>
 
         <section class="content">
           <div class="metrics" aria-label="Ledger metrics">
             <article class="metric-card">
-              <span>Current ledger</span>
+              <span>Sample ledger height</span>
               <strong id="ledger-height">94,812,607</strong>
-              <small class="positive">+3,218 today</small>
+              <small>Illustrative data</small>
             </article>
             <article class="metric-card">
-              <span>XRP price</span>
+              <span>Sample XRP price</span>
               <strong id="xrp-price">$2.42</strong>
-              <small class="positive">+2.8%</small>
+              <small>Illustrative data</small>
             </article>
             <article class="metric-card">
-              <span>Network TPS</span>
+              <span>Sample network TPS</span>
               <strong id="network-tps">1,842</strong>
-              <small>24h average</small>
+              <small>Illustrative data</small>
             </article>
           </div>
+
+          <section class="swarm-panel" id="agent-swarm" aria-labelledby="swarm-title">
+            <div class="swarm-heading">
+              <div>
+                <p class="eyebrow">PAPER TRADING · SIMULATION ONLY</p>
+                <h2 id="swarm-title">Trading agent swarm</h2>
+                <p class="swarm-description">Review a hypothetical long setup with separate strategy and risk checks. No live market feed or exchange connection.</p>
+              </div>
+              <span class="simulation-badge">SIMULATION</span>
+            </div>
+
+            <form class="scenario-form" id="scenario-form">
+              <label>Asset
+                <select id="scenario-asset" name="asset">
+                  <option value="XRP">XRP</option>
+                  <option value="RLUSD">RLUSD</option>
+                </select>
+              </label>
+              <label>Entry price
+                <input id="scenario-entry" name="entry" type="number" min="0.000001" step="any" value="2.42" required />
+              </label>
+              <label>Stop price
+                <input id="scenario-stop" name="stop" type="number" min="0.000001" step="any" value="2.30" required />
+              </label>
+              <label>Target price
+                <input id="scenario-target" name="target" type="number" min="0.000001" step="any" value="2.66" required />
+              </label>
+              <label>Paper balance (USD)
+                <input id="scenario-capital" name="capital" type="number" min="1" step="any" value="10000" required />
+              </label>
+              <label>Risk per trade (%)
+                <input id="scenario-risk" name="riskPercent" type="number" min="0.01" max="2" step="any" value="0.5" required />
+              </label>
+              <button class="primary-button" type="submit">Run agent review</button>
+            </form>
+
+            <p class="scenario-error" id="scenario-error" role="alert" hidden></p>
+            <div class="agent-grid" id="agent-results" aria-live="polite">
+              <article class="agent-card">
+                <span class="agent-indicator idle"></span>
+                <div><strong>Scenario analyst</strong><small>Waiting for review</small></div>
+                <span class="agent-state">IDLE</span>
+              </article>
+              <article class="agent-card">
+                <span class="agent-indicator idle"></span>
+                <div><strong>Strategy planner</strong><small>Waiting for review</small></div>
+                <span class="agent-state">IDLE</span>
+              </article>
+              <article class="agent-card">
+                <span class="agent-indicator idle"></span>
+                <div><strong>Risk officer</strong><small>Waiting for review</small></div>
+                <span class="agent-state">IDLE</span>
+              </article>
+              <article class="agent-card">
+                <span class="agent-indicator idle"></span>
+                <div><strong>Execution simulator</strong><small>Paper orders only</small></div>
+                <span class="agent-state">IDLE</span>
+              </article>
+            </div>
+
+            <div class="review-result" id="review-result" aria-live="polite" hidden>
+              <div class="review-summary">
+                <div><p class="eyebrow">RISK GATE</p><strong id="review-status">—</strong></div>
+                <p id="review-details"></p>
+              </div>
+              <dl class="scenario-metrics">
+                <div><dt>Position size</dt><dd id="review-quantity">—</dd></div>
+                <div><dt>Exposure</dt><dd id="review-exposure">—</dd></div>
+                <div><dt>Max loss at stop</dt><dd id="review-risk">—</dd></div>
+                <div><dt>Reward / risk</dt><dd id="review-ratio">—</dd></div>
+              </dl>
+              <button class="primary-button" id="paper-order" type="button" disabled>Record paper order</button>
+            </div>
+
+            <div class="paper-log">
+              <div class="panel-heading compact">
+                <div><p class="eyebrow">LOCAL SESSION</p><h3>Paper order log</h3></div>
+                <span id="paper-order-count">0 orders</span>
+              </div>
+              <p class="empty-log" id="empty-log">No paper orders recorded. Orders stay in this browser session and are never sent to an exchange.</p>
+              <ol id="paper-orders" aria-live="polite"></ol>
+            </div>
+          </section>
 
           <div class="workspace-grid">
             <section class="chat-panel" aria-labelledby="chat-title">
@@ -128,13 +215,13 @@
               <section class="insight-card">
                 <div class="panel-heading compact">
                   <div>
-                    <p class="eyebrow">LIVE SIGNAL</p>
+                    <p class="eyebrow">SAMPLE CHART</p>
                     <h2>Market pulse</h2>
                   </div>
-                  <span class="signal-badge">Bullish</span>
+                  <span class="signal-badge">Illustrative</span>
                 </div>
                 <div class="pulse-chart" aria-label="Seven day market pulse chart">
-                  <svg viewBox="0 0 300 112" role="img" aria-label="XRP price trend rising over seven days">
+                  <svg viewBox="0 0 300 112" role="img" aria-label="Illustrative XRP price trend chart">
                     <defs>
                       <linearGradient id="chart-fill" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stop-color="#9ce7bd" stop-opacity=".34" />
@@ -147,8 +234,8 @@
                   </svg>
                 </div>
                 <div class="chart-meta">
-                  <span>7 days</span>
-                  <strong>+8.4%</strong>
+                  <span>Example only</span>
+                  <strong>Not live data</strong>
                 </div>
               </section>
 
@@ -162,13 +249,13 @@
                 <div class="asset-list">
                   <button type="button" class="asset active" data-symbol="XRP">
                     <span class="asset-icon xrp">X</span>
-                    <span><strong>XRP</strong><small>XRP Ledger</small></span>
-                    <span class="asset-value"><strong>$2.42</strong><small class="positive">+2.8%</small></span>
+                    <span><strong>XRP</strong><small>Sample quote</small></span>
+                    <span class="asset-value"><strong>$2.42</strong><small>Illustrative</small></span>
                   </button>
                   <button type="button" class="asset" data-symbol="RLUSD">
                     <span class="asset-icon rlusd">$</span>
-                    <span><strong>RLUSD</strong><small>Ripple USD</small></span>
-                    <span class="asset-value"><strong>$1.00</strong><small class="positive">+0.1%</small></span>
+                    <span><strong>RLUSD</strong><small>Sample quote</small></span>
+                    <span class="asset-value"><strong>$1.00</strong><small>Illustrative</small></span>
                   </button>
                 </div>
               </section>
